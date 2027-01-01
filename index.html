@@ -1,141 +1,74 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>掌心小雪人 AR · 视频透视手势互动</title>
-    <meta name="description" content="基于 MediaPipe 与 Three.js 的视频透视掌心小雪人 AR 互动应用，支持三球掉落组装、手势状态机与前后摄镜像同步。" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230f1724'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='36' fill='%237dd3fc'%3E%E2%9D%84%3C/text%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="/src/styles/main.css" />
-  </head>
-  <body>
-    <main id="ar-stage" class="ar-stage">
-      <!-- Real camera feed -->
-      <video id="ar-video" class="ar-video" autoplay playsinline muted></video>
-
-      <!-- 3D AR WebGL layer (Three.js Snowman, Particles, Occlusion) -->
-      <canvas id="ar-webgl" class="ar-webgl"></canvas>
-
-      <!-- 2D Hand skeleton & reticle overlay -->
-      <canvas id="ar-skeleton" class="ar-skeleton"></canvas>
-
-      <!-- Top status HUD -->
-      <header class="hud-top">
-        <div class="brand-cluster glass-pill">
-          <span class="brand-mark" aria-hidden="true">❄</span>
-          <div class="brand-text">
-            <h1>掌心小雪人 AR</h1>
-            <p id="status-text" class="status-text">正在初始化 AR 引擎…</p>
-          </div>
-        </div>
-
-        <div class="telemetry-cluster">
-          <div id="camera-badge" class="glass-pill telemetry-pill" title="当前摄像头与镜像状态">
-            <span class="dot-indicator" id="cam-dot"></span>
-            <span id="camera-mode-label">准备摄像头</span>
-          </div>
-          <div id="layer-badge" class="glass-pill telemetry-pill" title="遮挡与渲染层级状态">
-            <span id="occlusion-label">遮挡: 开启</span>
-            <span class="sep">·</span>
-            <span id="fps-label">-- FPS</span>
-          </div>
-        </div>
-      </header>
-
-      <!-- Warmth melt progress bar (appears during two-palm warmth gesture) -->
-      <div id="warmth-meter" class="warmth-meter glass-pill hidden" aria-live="polite">
-        <span class="warmth-label">掌心升温融化</span>
-        <div class="warmth-track">
-          <div id="warmth-fill" class="warmth-fill"></div>
-        </div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="icon" href="./icons/snow-192.png">
+  <link rel="apple-touch-icon" href="./icons/snow-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#172f4a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="雪人邮局">
+  <title>掌心来信 · 雪人邮局</title>
+  <link rel="stylesheet" href="./src/story/story.css">
+</head>
+<body>
+  <video muted playsinline></video>
+  <canvas aria-hidden="true"></canvas>
+  <header><strong>❄　雪人邮局</strong><button id="sound" aria-label="音效" aria-pressed="true">
+    <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9h4l5-5v16l-5-5H3z"/>
+      <path class="on" d="M16 8q3 4 0 8M19 5q5 7 0 14"/>
+      <path class="off" d="M16 9l6 6m0-6l-6 6"/>
+    </svg>
+  </button><button id="edit">✎　写一封信</button></header>
+  <main>
+    <section id="welcome">
+      <small>W I N T E R　 P O S T</small>
+      <h1>掌心来信</h1>
+      <p id="intro" role="status">张开手掌，接住一场雪和一封信。</p>
+      <div class="row"><button id="start" class="primary">开启摄像头</button><button id="demo">观看演示</button></div>
+      <button id="samples">五款卷轴试读</button>　<a href="./play.html">自由互动 ↗</a>
+      <div id="offline" role="status" hidden></div>
+    </section>
+    <section id="controls" hidden>
+      <p id="status" role="status"></p>
+      <button id="shake" hidden>晃一晃</button>
+      <button class="primary" id="open" hidden>模拟捏合</button>
+      <div id="styles" hidden>
+        <button id="prev" aria-label="上一款">‹</button>
+        <b id="style-name"></b>
+        <button id="next" aria-label="下一款">›</button>
+        <button id="choose" class="primary">用这款</button>
       </div>
-
-      <!-- Gesture guide popover -->
-      <aside id="gesture-guide" class="gesture-guide glass-panel hidden" aria-label="手势交互指南">
-        <div class="guide-header">
-          <h2>手势互动指南</h2>
-          <button id="btn-close-guide" class="icon-btn" type="button" aria-label="关闭指南">✕</button>
-        </div>
-        <ul class="guide-list">
-          <li data-gesture="OPEN_PALM">
-            <span class="g-name">张开手掌</span>
-            <span class="g-desc">触发 3 球掉落组装，完成呼吸与眨眼待机</span>
-          </li>
-          <li data-gesture="FIST_PINCH">
-            <span class="g-name">握拳 / 轻捏</span>
-            <span class="g-desc">小雪人缩成团抱头躲避，伴随雪花飞溅</span>
-          </li>
-          <li data-gesture="WAVE">
-            <span class="g-name">快速挥动</span>
-            <span class="g-desc">按手速触发弹跳、旋转与惯性摇晃</span>
-          </li>
-          <li data-gesture="POKE">
-            <span class="g-name">单指戳 / 点击</span>
-            <span class="g-desc">副手食指戳或直接点击雪人，触发躲闪、变脸或掉鼻子</span>
-          </li>
-          <li data-gesture="WARMTH_MELT">
-            <span class="g-name">双掌合拢摩擦</span>
-            <span class="g-desc">累积掌心热量让雪人融化，松开后自动重新堆叠</span>
-          </li>
-        </ul>
-      </aside>
-
-      <!-- Toast message -->
-      <div id="toast" class="toast glass-pill hidden" role="status" aria-live="polite"></div>
-
-      <!-- Startup / Permission / Error prompt -->
-      <section id="camera-overlay" class="camera-overlay">
-        <div class="overlay-card glass-panel">
-          <div class="overlay-icon" aria-hidden="true">☃</div>
-          <h2 id="overlay-title">准备开启掌心 AR 体验</h2>
-          <p id="overlay-desc">
-            请允许浏览器访问摄像头，将手掌伸入画面即可召唤 3 颗雪球从天而降，在掌心组装你的小雪人。
-          </p>
-          <div class="overlay-actions">
-            <button id="btn-start-overlay" class="btn-primary" type="button">开启摄像头</button>
-            <button id="btn-demo-mode" class="btn-secondary" type="button">无摄像头演示模式</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Demo mode helper bar (only visible when user enters virtual hand demo mode) -->
-      <div id="demo-controls" class="demo-controls glass-pill hidden">
-        <span class="demo-tag">演示手势:</span>
-        <button type="button" class="demo-chip active" data-demo="OPEN_PALM">张开手掌</button>
-        <button type="button" class="demo-chip" data-demo="FIST">握拳躲避</button>
-        <button type="button" class="demo-chip" data-demo="WAVE">快速挥手</button>
-        <button type="button" class="demo-chip" data-demo="POKE">戳鼻子</button>
-        <button type="button" class="demo-chip" data-demo="WARMTH">双掌融化</button>
-        <button type="button" class="demo-chip" data-demo="RETRACT">收回手掌</button>
+      <div class="row"><button id="home">返回</button><button id="replay">重播</button><button id="switch">切换镜头</button></div>
+    </section>
+  </main>
+  <dialog id="writer">
+    <form id="compose">
+      <h2>写一封掌心来信</h2>
+      <label>卷轴样式<select name="theme"></select></label>
+      <label>收信人<input name="to" maxlength="24" placeholder="亲爱的你"></label>
+      <label>正文<textarea name="body" maxlength="360" rows="5" required></textarea></label>
+      <label>署名<input name="from" maxlength="24" placeholder="雪人邮局"></label>
+      <p>保存到本机。分享链接包含完整信件，拿到链接的人都能阅读。</p>
+      <div class="row"><button type="button" id="cancel">取消</button><button id="copy" value="copy">复制链接</button><button class="primary">保存</button></div>
+      <input id="manual" readonly hidden aria-label="手动复制链接">
+      <output></output>
+    </form>
+  </dialog>
+  <div id="letter" hidden>
+    <article>
+      <div class="corner"></div><div class="corner"></div>
+      <div class="crest"></div>
+      <div class="writing" tabindex="0" aria-label="来信内容">
+        <h2 id="recipient"></h2>
+        <p id="message"></p>
+        <p id="signature"></p>
       </div>
-
-      <!-- Bottom control dock -->
-      <nav class="hud-dock glass-panel" aria-label="AR 控制栏">
-        <button id="btn-camera" class="dock-btn active" type="button">
-          <span class="btn-dot"></span>
-          <span class="btn-label">关闭镜头</span>
-        </button>
-        <button id="btn-switch-cam" class="dock-btn" type="button">
-          <span class="btn-label">切换前后摄</span>
-        </button>
-        <button id="btn-replay" class="dock-btn accent" type="button">
-          <span class="btn-label">重播掉落</span>
-        </button>
-        <button id="btn-skeleton" class="dock-btn active" type="button">
-          <span class="btn-label">手部骨架</span>
-        </button>
-        <button id="btn-snow" class="dock-btn active" type="button">
-          <span class="btn-label">飘雪</span>
-        </button>
-        <button id="btn-occlusion" class="dock-btn active" type="button">
-          <span class="btn-label">遮挡: 开启</span>
-        </button>
-        <button id="btn-guide" class="dock-btn" type="button">
-          <span class="btn-label">手势指南</span>
-        </button>
-      </nav>
-    </main>
-
-    <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
+    </article>
+    <div class="rod upper"></div><div class="rod lower"></div>
+  </div>
+  <script type="module" src="./src/story/app.js"></script>
+<script type="module" src="./src/offline.js"></script>
+</body></html>

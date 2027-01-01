@@ -1,0 +1,17 @@
+{
+  "name": "雪人邮局",
+  "short_name": "雪人邮局",
+  "lang": "zh-CN",
+  "description": "张开手掌，接住一场雪和一封信。",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d2038",
+  "theme_color": "#172f4a",
+  "icons": [
+    {"src":"icons/snow-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icons/snow-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"icons/snow-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

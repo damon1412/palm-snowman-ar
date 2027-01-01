@@ -1,0 +1,147 @@
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body {
+  margin:0; color:#fff9ec; font:16px/1.6 system-ui,sans-serif; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 42%,#547896 0,#264362 40%,#0d2038 86%);
+  height:100dvh;
+}
+video, canvas { position:fixed; inset:0; width:100%; height:100%; object-fit:cover }
+header, section, aside { position:fixed; text-align:center }
+header { top:max(18px,env(safe-area-inset-top)); left:5%; right:5%; display:flex; align-items:center; justify-content:space-between; text-shadow:0 1px 6px #123 }
+strong { letter-spacing:2px; font: bold 18px serif }
+button,input,textarea { font:inherit; color:inherit }
+button { background:#173155aa; border:1px solid #ffffff55; padding:10px 19px; border-radius:32px; cursor:pointer; font-size:15px }
+button:hover { filter:brightness(1.16) }
+button:disabled { opacity:.55 }
+button.primary { background:#b63e36; color:white; border-color:#f19375; box-shadow:0 4px 12px #41160d22 }
+section { width:100%; padding:0 12px }
+#welcome { top:57%; bottom:0; overflow:auto }
+small { color:#f5ce95; font:12px Georgia,serif; letter-spacing:2px }
+h1 { margin:2px 0; font: bold clamp(32px,5vh,54px)/1.35 serif; letter-spacing:.18em; text-indent:.18em }
+#intro { margin:7px auto 19px; color:#e8edf7; max-width:32em }
+.row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap }
+#welcome button { padding:12px 24px }
+a { display:inline-block; margin:16px; font-size:14px; color:#c0d7eb; text-decoration:none }
+#controls { bottom:max(22px,env(safe-area-inset-bottom)); pointer-events:none }
+#controls button { pointer-events:auto }
+#status,aside:not(:empty) { background:#0c213bce; width:fit-content; padding:6px 16px; border-radius:24px; font-size:14px; margin:10px auto }
+#open { margin-bottom:12px }
+aside { top:10%; left:50%; transform:translateX(-50%); pointer-events:none }
+dialog { color:#533424; background:#fff6e5; border:1px solid #e6c99e; outline:1px solid #ccaa74; outline-offset:-9px; padding:30px; border-radius:12px; width:min(92vw,440px); max-height:88dvh; overflow:auto }
+dialog[open] { animation:unfold .48s ease-out }
+@keyframes unfold { from {opacity:0; transform:translateY(65px) scale(.78)} }
+dialog::backdrop { background:#10223b96; backdrop-filter:blur(4px) }
+dialog button { background:#ecdfc9; padding:9px 13px }
+dialog h2 { font: bold 23px serif; margin:4px 0 18px }
+label { display:block; margin:10px 0 }
+input,textarea { display:block; width:100%; border:1px solid #dec6a3; border-radius:7px; background:#fffdf6; padding:7px; resize:vertical }
+#writer p, output { font-size:13px; color:#855338 }
+@media(max-height:540px) {
+  #welcome { top:49% }
+  #welcome small { display:none }
+  #intro,a { margin:4px auto }
+  #controls { bottom:5px }
+  #controls .row { position:fixed; top:62px; right:12px; flex-direction:column }
+}
+#samples { padding:6px 9px; background:none; color:#ffe2aa; border:0; font-size:14px }
+#styles { margin-bottom:9px; pointer-events:auto }
+#styles button { padding:6px 13px }
+#style-name { display:inline-block; font-size:14px; width:126px }
+select { font:inherit; color:inherit; background:#fffdf6; border:1px solid #dec6a3; border-radius:6px; padding:5px; margin-left:8px }
+#letter {
+  --ink:#562e22; --accent:#ab7029; --grain:#7b421916;
+  --stock:radial-gradient(ellipse at center,#fff9e3 28%,#f5dfad 76%,#c28240);
+  --pole:#925229; --shine:#ffe7ac;
+  position:fixed; top:0; left:0; pointer-events:none;
+  color:var(--ink); transform-origin:center; filter:drop-shadow(0 6px 14px #07111d59);
+  font:clamp(17px,2.2vh,20px)/1.45 'Kaiti SC',STKaiti,KaiTi,serif;
+}
+#letter[data-theme=stars] {
+  --ink:#fff1cd; --accent:#efcc82; --pole:#32365a; --shine:#98a0d2;
+  --stock:radial-gradient(ellipse at top left,#454779 0%,transparent 56%),linear-gradient(152deg,#1c264a,#101931 62%,#303263);
+}
+#letter[data-theme=holly] {
+  --ink:#254a3b; --accent:#a82f2c; --pole:#7d2224; --shine:#ec9382;
+  --stock:linear-gradient(100deg,#dfcfaf,#fff9e9 10%,#fff9e9 92%,#ddc6a2);
+}
+#letter[data-theme=frost] {
+  --ink:#205279; --accent:#4a98ba; --pole:#5289ab; --shine:#eefeff;
+  --stock:linear-gradient(132deg,#a1dbfa,#f6ffff 38%,#e4f6ff 75%,#95cbea);
+}
+#letter[data-theme=plum] {
+  --ink:#692c42; --accent:#ba6676; --pole:#954657; --shine:#ffcebd;
+  --stock:radial-gradient(ellipse at center,#fff8ef 28%,#ffded6 76%,#d59992);
+}
+#letter article {
+  position:absolute; inset:0; background:linear-gradient(#4b240e40,transparent 10% 90%,#4b240e42),
+  repeating-linear-gradient(84deg,var(--grain),transparent 1px 4px),var(--stock);
+  outline:1px solid var(--accent); outline-offset:-9px;
+}
+#letter article:before {content:""; position:absolute; inset:13px; border:1px solid var(--accent); opacity:.36}
+#letter[data-theme=holly] article:before {border-style:dashed; border-width:2px}
+#letter[data-theme=stars] article:before {background:radial-gradient(circle,#ffe392aa 0 1px,transparent 1.3px) 0 0/67px 51px,radial-gradient(circle,#fffb 0 .6px,transparent 1px) 13px 11px/39px 45px}
+#letter[data-theme=frost] article:before {border:3px double #fbffff}
+#letter[data-theme=plum] article:before {border-radius:23px 2px}
+.corner { position:absolute; width:23%; top:8px; left:8px; color:var(--accent) }
+.corner:nth-child(2) { transform:rotate(180deg); top:auto; left:auto; bottom:8px; right:8px }
+.crest { position:absolute; width:100%; top:4%; text-align:center; color:var(--accent); font:24px/1.2 Georgia,serif }
+.crest:before,.crest:after { content:""; display:inline-block; width:15%; margin:0 9px 7px; height:1px; background:linear-gradient(90deg,transparent,var(--accent)) }
+.crest:after { transform:rotate(180deg) }
+.writing { position:absolute; inset:16% 12% 9%; overflow:auto; overflow-wrap:anywhere; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--accent) transparent }
+#recipient { font-size:1.08em; margin:0 0 .4em }
+#message { margin:0; white-space:pre-wrap }
+#signature { margin:.5em 12% 0 0; text-align:right }
+#signature:not(:empty):before { content:'—　' }
+.rod {
+  position:absolute; left:-4%; right:-4%; height:17px; top:50%; margin-top:-8.5px;
+  border-radius:5px; transform:translateY(var(--roll)); box-shadow:0 3px 6px #25141957;
+  background:linear-gradient(90deg,#523b2099,transparent 6% 94%,#523b2099),
+  linear-gradient(var(--pole),var(--shine) 28%,var(--pole) 81%,#331f23);
+}
+.upper { transform:translateY(calc(-1 * var(--roll) - 8px)) }
+.lower { transform:translateY(calc(var(--roll) + 8px)) }
+.rod:before,.rod:after {
+  content:""; position:absolute; height:23px; width:11px; left:-3px; top:-3px; border-radius:40%;
+  background:linear-gradient(#88542a,#ffeca7 28%,#d49a42 57%,#633417);
+  box-shadow:8px 0 0 -3px #dca24e;
+}
+.rod:after { left:auto; right:-3px; transform:scaleX(-1) }
+@media(max-height:715px) {
+  #letter {font-size:16px;line-height:1.4}
+  .crest {font-size:19px}
+  #styles {margin-bottom:3px}
+  #controls {bottom:8px}
+  #controls button {padding:7px 11px}
+}
+@media(max-height:540px) {
+  #controls .row {position:static;flex-direction:row}
+  #controls button {padding:5px 9px;font-size:13px}
+  #controls {display:flex;justify-content:center;align-items:center;gap:9px}
+  #controls[hidden] {display:none}
+  #style-name {width:114px}
+  #letter .corner {width:17%}
+  header {top:5px}
+}
+
+@media(max-width:670px) {
+  #letter {font-size:clamp(15px,2.18vh,18px)}
+  #recipient {margin-bottom:.2em}
+  #signature {margin-top:.22em}
+}
+@media(max-height:540px) {
+  #controls {flex-wrap:wrap;gap:3px}
+  #controls button {padding:4px 8px}
+  #controls #status {margin:0}
+}
+@media(max-width:360px) {
+  #styles button {padding:6px 9px}
+  #style-name {width:116px}
+}
+#shake { margin:0 5px 12px 0 }
+#sound { margin-left:auto; margin-right:8px; padding:0; width:44px; height:44px; display:grid; place-items:center }
+#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display:none }
+@media(max-width:365px) {
+  header strong { font-size:15px; letter-spacing:0 }
+  #edit { padding:9px 10px }
+}
+#offline { font-size:12px; color:#c9dfef; padding:0 8px max(12px,env(safe-area-inset-bottom)) }

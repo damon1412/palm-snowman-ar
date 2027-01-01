@@ -30,6 +30,10 @@ export class CameraManager {
 
     this.desiredFacing = facing;
     this.stop();
+    const session = this.session;
+    const check = () => {
+      if (session !== this.session) throw new DOMException('Camera cancelled', 'AbortError');
+    };
 
     let stream = null;
     let fellBack = false;
@@ -51,11 +55,13 @@ export class CameraManager {
       if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
         throw new Error('摄像头权限被拒绝，请在浏览器地址栏中允许摄像头访问后重试。');
       }
+      check();
       fellBack = true;
 
       // 2. Fallback: try enumerating devices and picking a different deviceId if switching
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
+        check();
         const videoDevices = devices.filter((d) => d.kind === 'videoinput');
 
         if (videoDevices.length > 1 && this.activeDeviceId) {
@@ -74,12 +80,14 @@ export class CameraManager {
 
       // 3. Fallback: ideal facingMode
       if (!stream) {
+        check();
         try {
           stream = await navigator.mediaDevices.getUserMedia({
             video: { ...baseVideo, facingMode: { ideal: facing } },
             audio: false,
           });
         } catch {
+          check();
           // 4. Ultimate fallback: any available video camera
           stream = await navigator.mediaDevices.getUserMedia({
             video: true,
@@ -89,33 +97,48 @@ export class CameraManager {
       }
     }
 
+    if (session !== this.session) {
+      stream.getTracks().forEach(track => track.stop());
+      check();
+    }
     this.stream = stream;
     this.video.srcObject = stream;
     this.video.playsInline = true;
     this.video.muted = true;
 
-    await new Promise((resolve, reject) => {
-      const onLoaded = () => {
-        cleanup();
-        resolve();
-      };
-      const onError = () => {
-        cleanup();
-        reject(new Error('视频流加载失败，请检查摄像头是否被其他应用占用。'));
-      };
-      const cleanup = () => {
-        this.video.removeEventListener('loadedmetadata', onLoaded);
-        this.video.removeEventListener('error', onError);
-      };
-      if (this.video.readyState >= 1) {
-        resolve();
-      } else {
-        this.video.addEventListener('loadedmetadata', onLoaded);
-        this.video.addEventListener('error', onError);
-      }
-    });
+    try {
+      await new Promise((resolve, reject) => {
+        const onLoaded = () => {
+          cleanup();
+          resolve();
+        };
+        const onError = () => {
+          cleanup();
+          reject(new Error('视频流加载失败，请检查摄像头是否被其他应用占用。'));
+        };
+        const cleanup = () => {
+          this.cancelLoad = null;
+          clearTimeout(timeout);
+          this.video.removeEventListener('loadedmetadata', onLoaded);
+          this.video.removeEventListener('error', onError);
+        };
+        const timeout = setTimeout(onError, 12000);
+        this.cancelLoad = onError;
+        if (this.video.readyState >= 1) {
+          onLoaded();
+        } else {
+          this.video.addEventListener('loadedmetadata', onLoaded);
+          this.video.addEventListener('error', onError);
+        }
+      });
 
-    await this.video.play();
+      check();
+      await this.video.play();
+      check();
+    } catch (error) {
+      if (session === this.session) this.stop();
+      throw error;
+    }
 
     const track = stream.getVideoTracks()[0];
     const settings = track?.getSettings ? track.getSettings() : {};
@@ -185,6 +208,8 @@ export class CameraManager {
    * Stops all active media tracks and clears the video element.
    */
   stop() {
+    this.session = (this.session || 0) + 1;
+    this.cancelLoad?.();
     if (this.stream) {
       for (const track of this.stream.getTracks()) {
         track.stop();
