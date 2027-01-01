@@ -2,14 +2,13 @@
 // because GitHub Pages projects can share an origin.
 const prefix = 'snow-post:' + self.registration.scope + ':';
 const current = prefix + VERSION;
-const urls = FILES.map(file => new URL(file, self.registration.scope).href);
+const urls = FILES.map(file => new URL(file === 'index.html' ? './' : file, self.registration.scope).href);
 const known = new Set(urls);
 
 self.addEventListener('install', event => {
-  // Keep the previous release serving open tabs until they close.
   event.waitUntil(caches.open(current).then(cache =>
     cache.addAll(urls.map(url => new Request(url, {cache:'reload'})))
-  ));
+  ).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -26,11 +25,18 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   url.search = '';
   url.hash = '';
-  if (url.href === self.registration.scope) url.pathname += 'index.html';
+  const root = self.registration.scope;
+  if (url.href === root + 'index.html') url.href = root;
+  if (url.href === root + 'play') url.href = root + 'play.html';
   if (!known.has(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(current);
     const hit = await cache.match(url.href);
+    // Pages redirects .html URLs. A navigation cannot consume a cached
+    // response with a redirect chain (Chrome reports ERR_FAILED).
+    if (hit?.redirected && event.request.mode === 'navigate') {
+      return new Response(hit.body, {status:hit.status, headers:hit.headers});
+    }
     if (hit) return hit;
     return fetch(event.request);
   })());
